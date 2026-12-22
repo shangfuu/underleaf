@@ -1,0 +1,40 @@
+{
+  "name": "underleaf",
+  "version": "1.1.0",
+  "description": "Local Overleaf workflow for human + AI agent co-authoring \u2014 live PDF watch, watch-safe checks, clean ZIP export (pack), and GitHub collaboration.",
+  "author": {
+    "name": "shangfuu",
+    "url": "https://github.com/shangfuu"
+  },
+  "homepage": "https://github.com/shangfuu/underleaf",
+  "repository": "https://github.com/shangfuu/underleaf",
+  "license": "MIT",
+  "keywords": [
+    "latex",
+    "overleaf",
+    "academic",
+    "paper",
+    "co-authoring",
+    "skill",
+    "cli"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "underleaf",
+    "shortDescription": "Human + AI co-authoring workflow for Overleaf LaTeX papers.",
+    "longDescription": "Turn any Overleaf project into a shared local human + AI co-authoring workspace with live PDF watch, watch-safe checks, clean ZIP export via underleaf pack, and GitHub Sync collaboration.",
+    "developerName": "shangfuu",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write",
+      "Execute"
+    ],
+    "websiteURL": "https://github.com/shangfuu/underleaf",
+    "defaultPrompt": [
+      "Set up underleaf and check my local LaTeX environment.",
+      "Edit sec/1_intro.tex and verify refs and page count with underleaf check.",
+      "Export my changed paper files with underleaf pack."
+    ]
+  }
+}
