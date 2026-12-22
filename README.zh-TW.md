@@ -2,21 +2,40 @@
 
 [English](README.md) | **繁體中文**
 
-> Local Overleaf workflow for human + AI agent co-authoring.
+> 人機協作的本機 Overleaf 論文工作流 —— 搭配 GitHub 與 `underleaf pack` 順暢多人協作。
 
 https://github.com/user-attachments/assets/b0547470-7c79-497e-92c6-9fe117abebf4
 
-把 **Overleaf 論文撰寫流程** 與 **本機 Agent CLI（Claude Code、Codex、Antigravity 等）** 結合的輕量工具組。
+**`underleaf`** 把 Overleaf 論文專案變成**人與 AI Agent 共編的本機工作區**（支援 Claude Code、Codex、Antigravity 等），結合即時 PDF 預覽與安全防護，並可透過 **GitHub** 或 **`underleaf pack`** 順暢同步回 Overleaf 與團隊協作。
 
-在本機開好 `underleaf watch` 搭配 PDF 預覽，就能直接讓本機 AI Agent 幫你修改 `.tex`、調整表格、修排版，每次修改存檔後 PDF 都會自動重新編譯並刷新，馬上看到目前改完的樣子——不用反覆複製貼上回 Overleaf，也不用等 Overleaf 免費版編譯逾時。
+```text
+Overleaf（免費／付費版） ──▶  人機本機共編（Human + AI）        ──▶  團隊協作與回傳
+                              • underleaf watch（存檔即更新）        • GitHub Sync / PR 協作
+                              • SKILL.md + check（安全防撞檔）       • underleaf pack [--full]
+```
 
-## 為什麼需要這個工具？
+## 為什麼選擇 underleaf？
 
-- **和本機 Agent CLI 無縫協作**：Claude Code、Codex、Antigravity 等工具都能直接讀寫本機資料夾裡的 `.tex` / `.bib` / `figures/`；搭配本工具的即時監看重編，Agent 一改完檔案，你旁邊的 PDF 預覽就會立刻更新。
-- **安心常駐 `watch` 不怕撞檔**：`watch` 執行時會自動記錄 PID 狀態；如果 Agent 同時呼叫 `build` 或 `clean`，腳本會自動避免重複編譯或誤刪中間檔，讓你可以一直開著 `watch` 看預覽。
-- **Agent 也能自主驗證排版**：透過唯讀的 `underleaf check` 與 `poppler-utils`（`pdfinfo` / `pdftotext` / `pdftoppm`），Agent 可以檢查編譯錯誤、undefined citation/reference、頁數變化（若有頁數上限也能幫忙把關），甚至轉 PNG 檢查視覺版面。
-- **內附可選 Agent Skill**：提供輕量 `skills/underleaf/SKILL.md`（支援 Claude Code、Codex 與 Antigravity），教 Agent 遵守**人機共編禮儀**——編輯前先重讀檔案避免蓋掉你的手改、只做精準小範圍修改、配合 `watch` 不撞檔、改完主動檢查頁數與排版並告訴你去 PDF 第幾頁確認。
-- **跨平台且輕量**：支援 **Ubuntu / Debian** 與 **macOS**，一鍵安裝所需 LaTeX 環境。
+### 🤝 專為「人機共編（Human + AI）」打造
+不只是把 LaTeX 搬到本機編譯，而是專為「你和 AI Agent CLI 同時改同一篇論文」設計的協作體驗：
+
+- **共享即時工作區（`underleaf watch`）**：你自己在編輯器改稿的同時，Claude Code、Codex 或 Antigravity 也能直接讀寫本機的 `.tex`、`.bib` 與 `figures/`；每次存檔立刻觸發本機重編並自動刷新 PDF 預覽——不用來回複製貼上，也不受 Overleaf 免費版編譯逾時限制。
+- **內建跨 Agent 共編規範（`skills/underleaf/SKILL.md`）**：支援 **Claude Code、Codex 與 Antigravity**，教導 Agent 遵守人機共編禮儀——編輯前先重讀檔案避免蓋掉你的手改、只做精準小範圍修改、尊重常駐的 `watch`，改完後直接告訴你去 PDF 第幾頁確認。
+- **安心常駐 `watch` 不撞檔（Watch PID 防護）**：`watch` 執行時會自動記錄 PID；即使 Agent 誤呼叫 `build` 或 `clean`，腳本也會自動保護進行中的即時編譯，避免撞檔或中途刪掉 `.aux`。
+- **AI 自主驗證排版（`underleaf check` + `poppler-utils`）**：唯讀的 `underleaf check` 可在 `watch` 執行時隨時確認 undefined reference/citation 與頁數；搭配安裝好的 `pdfinfo`、`pdftotext`、`pdftoppm`，Agent 能自行檢查頁數上限、換頁斷行，甚至轉 PNG 檢查圖表版面。
+
+### 🔄 透過 GitHub 與 `underleaf pack` 彈性協作
+無論合作者習慣 GitHub 還是只用 Overleaf 網頁版、無論使用**付費或免費方案**都能順暢銜接*（詳見[多人協作與同步指南](#同步回-overleaf-與多人協作指南)）*：
+
+- **GitHub 多人協作（GitHub Sync 或 GitHub 主力）**：
+  - **學校授權／付費版 Overleaf**：綁定 Overleaf **GitHub Sync**，本機用 `underleaf` + AI Agent 走 `git pull/push` 與 PR 協作，習慣網頁的 co-author 或指導教授照常在 Overleaf 點 **Push / Pull** 同步。
+  - **免費版 Overleaf**：直接以 **GitHub repo 當作團隊主力**（branch / PR review）搭配本機 `underleaf` 寫作，完美避開免費版協作人數上限與編譯逾時。
+- **一鍵乾淨匯出 Overleaf（`underleaf pack`）**：
+  - 不使用 GitHub Sync 或想給老師／投稿一份乾淨快照時，執行 `underleaf pack` 會自動列出並打包**異動的原始檔**（也支援 `--since <ref>` 指定 commit 區間）；加 `--full` 則產出完整乾淨專案 `.zip`，可直接丟進 Overleaf **New Project → Upload Project**。
+  - 自動排除 `.git/`、`build.sh`、`.underleaf.watch.pid`、編譯產出的主 PDF（`main.pdf`）與所有中間檔（`.aux`、`.log`、`.bbl` 等），同時**完整保留**向量圖檔 PDF（如 `figures/*.pdf`）。
+
+### ⚡ 輕量、跨平台、支援遠端開發
+- 一鍵安裝於 **Ubuntu / Debian**（精簡版 TeX Live，免下載數 GB 完整包）與 **macOS**（`mactex-no-gui` + `poppler`），在本機與 **VS Code Remote-SSH** 環境下都能順暢使用。
 
 ## 專案內容
 

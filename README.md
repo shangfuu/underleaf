@@ -2,21 +2,40 @@
 
 **English** | [繁體中文](README.zh-TW.md)
 
-> Local Overleaf workflow for human + AI agent co-authoring.
+> Local Overleaf workflow for human + AI co-authoring — sync and collaborate via GitHub or `underleaf pack`.
 
 https://github.com/user-attachments/assets/b0547470-7c79-497e-92c6-9fe117abebf4
 
-A lightweight toolkit that bridges **Overleaf LaTeX papers** with **local AI agent CLIs (Claude Code, Codex, Antigravity, etc.)**.
+**`underleaf`** turns your Overleaf paper into a **shared local workspace for human + AI agent co-authoring** (Claude Code, Codex, Antigravity, etc.) — with live PDF preview, built-in safety guards, and effortless team collaboration through **GitHub** or **`underleaf pack`**.
 
-Keep `underleaf watch` running beside your PDF viewer, edit `.tex` files yourself or alongside an agent CLI, and see the compiled PDF refresh automatically on every save — no copy-pasting back to Overleaf and no free-tier compile timeouts.
+```text
+Overleaf (Free / Paid)  ──▶  Human + AI Local Co-Authoring  ──▶  Team Sync & Delivery
+                             • underleaf watch (live PDF)         • GitHub Sync / PRs
+                             • SKILL.md + check (safe edits)      • underleaf pack [--full]
+```
 
 ## Why underleaf?
 
-- **Seamless local co-authoring with Agent CLIs**: Claude Code, Codex, and Antigravity edit your local `.tex`, `.bib`, and `figures/` directly; `underleaf watch` recompiles automatically so your PDF preview updates live.
-- **Watch PID guard (zero build collisions)**: Keep `underleaf watch` open nonstop. If an agent runs `underleaf build` or `clean` while `watch` is active, the script protects the live build from colliding or deleting `.aux` files mid-compile.
-- **Read-only checks & visual inspection**: `underleaf check` safely reports watch status, undefined references/citations, and page counts while `watch` is running; bundled `poppler-utils` (`pdfinfo`, `pdftotext`, `pdftoppm`) lets agents verify layout and inspect rendered pages.
-- **Optional Co-Authoring Agent Skill**: Ships with a lightweight `skills/underleaf/SKILL.md` (compatible with Claude Code, Codex, and Antigravity) teaching agents to re-read files before editing, keep diffs surgical, respect your `watch` loop, and tell you which PDF page to review.
-- **Cross-platform & minimal**: One-command setup for **Ubuntu / Debian** and **macOS**.
+### 🤝 Built for Real Human + AI Co-Authoring
+Not just copy-pasting from a web chat or running `latexmk` alone — `underleaf` is designed for you and your AI Agent CLI editing the **same paper side-by-side**:
+
+- **Live shared workspace (`underleaf watch`)**: Edit `.tex` yourself while Claude Code, Codex, or Antigravity modifies `.tex`, `.bib`, and `figures/` directly on disk. Every save triggers instant local recompilation with live PDF reload — no copy-pasting and no Overleaf free-tier compile timeouts.
+- **Co-authoring etiquette via Agent Skill (`skills/underleaf/SKILL.md`)**: Works across **Claude Code, Codex, and Antigravity**. Teaches agents to re-read files before editing so your own changes aren't clobbered, keep diffs surgical, respect your `watch` loop, and tell you which PDF page to review.
+- **Zero build collisions (Watch PID guard)**: Keep `underleaf watch` running nonstop. If an agent invokes `build` or `clean` while `watch` is active, `underleaf` protects the live build from colliding or deleting `.aux` files mid-compile.
+- **Autonomous verification (`underleaf check` + `poppler-utils`)**: Read-only `underleaf check` reports watch status, undefined references/citations, and page counts while `watch` is running; bundled `pdfinfo`, `pdftotext`, and `pdftoppm` let agents inspect page limits, line breaks, and rendered page images before replying.
+
+### 🔄 Collaborate Seamlessly via GitHub & `underleaf pack`
+Keep working smoothly with co-authors and advisors — whether they live in GitHub or stay on Overleaf web, on **Paid or Free plans** *(see [Collaboration Guide](#syncing-back-to-overleaf--multi-author-collaboration))*:
+
+- **GitHub Collaboration (GitHub Sync or GitHub-first)**:
+  - **Paid / University Overleaf**: Connect Overleaf's **GitHub Sync** so local AI-assisted authors use `underleaf` + `git pull/push` & PRs while web-only co-authors or advisors stay in Overleaf and click **Push / Pull**.
+  - **Free Overleaf**: Use a **GitHub repo as the source of truth** (branches & PRs) with local `underleaf` — bypassing Overleaf's free-tier collaborator caps and compile timeouts.
+- **Clean Overleaf ZIP Export (`underleaf pack`)**:
+  - Run `underleaf pack` to list and zip **only changed source files** (or `--since <ref>` across commits), or `underleaf pack --full` for a clean full-project `.zip` ready for Overleaf **New Project → Upload Project**.
+  - Automatically excludes `.git/`, `build.sh`, `.underleaf.watch.pid`, compiled root PDFs (`main.pdf`), and build artifacts (`.aux`, `.log`, `.bbl`, etc.) while **preserving** vector figure PDFs (`figures/*.pdf`).
+
+### ⚡ Minimal & Cross-Platform
+- One-command setup for **Ubuntu / Debian** (lightweight TeX Live — no multi-GB full download needed) and **macOS** (`mactex-no-gui` + `poppler`), built to work cleanly both locally and over **VS Code Remote-SSH**.
 
 ## Contents
 
