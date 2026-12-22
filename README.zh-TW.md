@@ -102,6 +102,7 @@ chmod +x install.sh build.sh
      ```bash
      unzip My_Paper.zip -d my_paper && cd my_paper
      git init && git add -A && git commit -m "Initial import from Overleaf"
+     git tag overleaf-sync   # 標記同步基準點，日後可跑 `underleaf pack --since overleaf-sync`
      ```
 2. **開著 `underleaf watch` 搭配 PDF 預覽**：在 VS Code（[LaTeX Workshop](https://marketplace.visualstudio.com/items?itemName=James-Yu.latex-workshop) 或 [vscode-pdf](https://marketplace.visualstudio.com/items?itemName=tomoki1207.pdf)）、Skim、Evince 或 Okular 開啟 `main.pdf`，每次存檔就會自動刷新。
 3. **共編與驗證**：自己改稿或在另一個終端機請 Agent 修改，接著跑 `underleaf check --wait` 確認 `0` 個 LaTeX 錯誤、`0` 個未定義引用與正確頁數。

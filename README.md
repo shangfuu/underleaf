@@ -102,6 +102,7 @@ chmod +x install.sh build.sh
      ```bash
      unzip My_Paper.zip -d my_paper && cd my_paper
      git init && git add -A && git commit -m "Initial import from Overleaf"
+     git tag overleaf-sync   # mark your baseline for `underleaf pack --since overleaf-sync`
      ```
 2. **Start `underleaf watch` beside your PDF viewer**: open `main.pdf` in VS Code ([LaTeX Workshop](https://marketplace.visualstudio.com/items?itemName=James-Yu.latex-workshop) or [vscode-pdf](https://marketplace.visualstudio.com/items?itemName=tomoki1207.pdf)), Skim, Evince, or Okular — it auto-reloads on every save.
 3. **Co-edit and verify**: edit `.tex` yourself or prompt your agent in a second terminal, then run `underleaf check --wait` to confirm 0 LaTeX errors, 0 undefined refs/citations, and the exact page count.

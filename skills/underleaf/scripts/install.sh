@@ -16,6 +16,7 @@ LINK_CLI=true
 INSTALL_SKILL=false
 SKIP_PACKAGES=false
 DRY_RUN=false
+SKILL_WARNED=false
 
 usage() {
   cat <<EOF
@@ -38,41 +39,14 @@ EOF
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --full)
-      INSTALL_FULL=true
-      shift
-      ;;
-    --cjk)
-      INSTALL_CJK=true
-      shift
-      ;;
-    --skill)
-      INSTALL_SKILL=true
-      shift
-      ;;
-    --skill-only)
-      INSTALL_SKILL=true
-      SKIP_PACKAGES=true
-      shift
-      ;;
-    --cli-only)
-      INSTALL_SKILL=false
-      SKIP_PACKAGES=true
-      LINK_CLI=true
-      shift
-      ;;
-    --no-link)
-      LINK_CLI=false
-      shift
-      ;;
-    --dry-run)
-      DRY_RUN=true
-      shift
-      ;;
-    -h|--help)
-      usage
-      exit 0
-      ;;
+    --full) INSTALL_FULL=true; shift ;;
+    --cjk) INSTALL_CJK=true; shift ;;
+    --skill) INSTALL_SKILL=true; shift ;;
+    --skill-only) INSTALL_SKILL=true; SKIP_PACKAGES=true; shift ;;
+    --cli-only) INSTALL_SKILL=false; SKIP_PACKAGES=true; LINK_CLI=true; shift ;;
+    --no-link) LINK_CLI=false; shift ;;
+    --dry-run) DRY_RUN=true; shift ;;
+    -h|--help) usage; exit 0 ;;
     *)
       echo "Error: unknown option '$1'" >&2
       echo >&2
@@ -169,21 +143,23 @@ install_brew() {
 install_cli() {
   local src="${SCRIPT_DIR}/build.sh"
   local stable_copy="${SHARE_DIR}/build.sh"
+  local tmp_copy="${SHARE_DIR}/build.sh.tmp.$$"
   local dst="${BIN_DIR}/${LINK_NAME}"
 
-  # Guard against clobbering an unrelated non-symlink file at ~/.local/bin/underleaf
-  if [[ -e "$dst" && ! -L "$dst" ]]; then
+  # Guard against clobbering an unrelated file or unrelated live symlink at ~/.local/bin/underleaf
+  if [[ -e "$dst" ]]; then
     if ! grep -q "underleaf: local Overleaf" "$dst" 2>/dev/null; then
-      echo "Error: '${dst}' exists and is not an underleaf symlink. Remove or move it first." >&2
+      echo "Error: '${dst}' already exists and is not an underleaf script. Remove or move it first." >&2
       exit 1
     fi
   fi
 
-  # Copy build.sh to ~/.local/share/underleaf/build.sh so plugin cache updates don't break ~/.local/bin/underleaf.
+  # Copy atomically via temp file + mv so upgrading does not disrupt a running watch process.
   echo "==> Installing ${LINK_NAME} -> ${dst}"
   run_cmd mkdir -p "$SHARE_DIR" "$BIN_DIR"
-  run_cmd cp "$src" "$stable_copy"
-  run_cmd chmod +x "$stable_copy"
+  run_cmd cp "$src" "$tmp_copy"
+  run_cmd chmod +x "$tmp_copy"
+  run_cmd mv -f "$tmp_copy" "$stable_copy"
   run_cmd ln -sfn "$stable_copy" "$dst"
 
   case ":${PATH}:" in
@@ -202,8 +178,29 @@ install_skill() {
     exit 1
   fi
 
-  local src_real
+  local src_real link_source
   src_real="$(cd "$SKILL_SRC" && pwd -P)"
+  link_source="$SKILL_SRC"
+
+  # If run from a versioned plugin cache, stage a stable copy in ~/.local/share/underleaf/skill
+  # so future plugin version bumps do not leave dangling skill symlinks.
+  case "$src_real" in
+    */plugins/cache/*)
+      local stable_skill="${SHARE_DIR}/skill"
+      echo "==> Staging stable skill copy -> ${stable_skill}"
+      run_cmd mkdir -p "$SHARE_DIR"
+      if [[ "$DRY_RUN" == false ]]; then
+        rm -rf "${stable_skill}.tmp.$$"
+        cp -R "$SKILL_SRC" "${stable_skill}.tmp.$$"
+        rm -rf "$stable_skill"
+        mv "${stable_skill}.tmp.$$" "$stable_skill"
+      else
+        echo "[dry-run] cp -R ${SKILL_SRC} ${stable_skill}"
+      fi
+      link_source="$stable_skill"
+      src_real="$stable_skill"
+      ;;
+  esac
 
   local targets=("${HOME}/.agents/skills")
   if [[ -d "${HOME}/.claude" ]]; then
@@ -223,7 +220,7 @@ install_skill() {
         echo "  [SKIP] ${dst} already points to ${src_real}"
         continue
       fi
-      run_cmd ln -sfn "$SKILL_SRC" "$dst"
+      run_cmd ln -sfn "$link_source" "$dst"
     elif [[ -d "$dst" ]]; then
       dst_real="$(cd "$dst" 2>/dev/null && pwd -P || true)"
       if [[ -n "$dst_real" && "$dst_real" == "$src_real" ]]; then
@@ -231,9 +228,10 @@ install_skill() {
         continue
       fi
       echo "  [WARN] ${dst} is an existing real directory (not a symlink). Skipping to avoid nesting; remove or back it up to replace." >&2
+      SKILL_WARNED=true
     else
       run_cmd mkdir -p "$dir"
-      run_cmd ln -sfn "$SKILL_SRC" "$dst"
+      run_cmd ln -sfn "$link_source" "$dst"
     fi
   done
 }
@@ -276,7 +274,11 @@ verify_install() {
     fi
   fi
   if [[ "$INSTALL_SKILL" == true ]]; then
-    echo "  [OK]       Agent Skill checked from ${SKILL_SRC}"
+    if [[ "$SKILL_WARNED" == true ]]; then
+      echo "  [WARN]     One or more existing skill directories were left untouched (see warnings above)"
+    else
+      echo "  [OK]       Agent Skill linked from ${SKILL_SRC}"
+    fi
   fi
 
   if [[ "$missing_core" -ne 0 ]]; then
@@ -297,7 +299,7 @@ if [[ "$SKIP_PACKAGES" == false ]]; then
       else
         echo "Error: automatic Linux installation currently supports Debian/Ubuntu (apt-get)." >&2
         echo "Please install TeX Live, latexmk, biber, and poppler-utils with your distro's package manager," >&2
-        echo "then re-run with --skill-only (or copy build.sh into your project)." >&2
+        echo "then re-run with --cli-only (or --skill-only)." >&2
         exit 1
       fi
       ;;
