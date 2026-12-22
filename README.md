@@ -1,268 +1,165 @@
-# underleaf
+<div align="center">
+  <h1>underleaf</h1>
+  <p><strong>Write your Overleaf paper locally, with your AI agent in the same files.</strong></p>
+  <p>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square" alt="MIT License" /></a>
+    <img src="https://img.shields.io/badge/platform-Ubuntu%20%7C%20Debian%20%7C%20macOS-slate?style=flat-square" alt="Platforms" />
+  </p>
+  <p><strong>English</strong> · <a href="README.zh-TW.md">繁體中文</a></p>
+</div>
 
-**English** | [繁體中文](README.zh-TW.md)
+https://github.com/user-attachments/assets/43f6d6b4-ecb9-427b-85d1-ad682474b664
 
-> Local Overleaf workflow for human + AI co-authoring — sync and collaborate via GitHub or `underleaf pack`.
+You edit in VS Code. **Claude Code**, **Codex**, or **Antigravity** edits right beside you in the same local `.tex`, `.bib`, and `figures/` files. The PDF refreshes on every save, and your changes go back to co-authors through **GitHub** or a clean **`underleaf pack`** export for Overleaf.
 
-https://github.com/user-attachments/assets/b0547470-7c79-497e-92c6-9fe117abebf4
-
-**`underleaf`** turns your Overleaf paper into a **shared local workspace for human + AI agent co-authoring** (Claude Code, Codex, Antigravity, etc.) — with live PDF preview, built-in safety guards, and effortless team collaboration through **GitHub** or **`underleaf pack`**.
-
-```text
-Overleaf (Free / Paid)  ──▶  Human + AI Local Co-Authoring  ──▶  Team Sync & Delivery
-                             • underleaf watch (live PDF)         • GitHub Sync / PRs
-                             • SKILL.md + check (safe edits)      • underleaf pack [--full]
+```bash
+underleaf watch        # rebuild main.pdf automatically on every save
+claude                 # or codex / agy: "Tighten the intro and fix the Fig. 2 ref"
+underleaf check --wait # wait for rebuild; check LaTeX errors, refs/cites & page count
+underleaf pack         # list & zip changed source files for Overleaf
 ```
 
-## Why underleaf?
-
-### 🤝 Built for Real Human + AI Co-Authoring
-Not just copy-pasting from a web chat or running `latexmk` alone — `underleaf` is designed for you and your AI Agent CLI editing the **same paper side-by-side**:
-
-- **Live shared workspace (`underleaf watch`)**: Edit `.tex` yourself while Claude Code, Codex, or Antigravity modifies `.tex`, `.bib`, and `figures/` directly on disk. Every save triggers instant local recompilation with live PDF reload — no copy-pasting and no Overleaf free-tier compile timeouts.
-- **Co-authoring etiquette via Agent Skill (`skills/underleaf/SKILL.md`)**: Works across **Claude Code, Codex, and Antigravity**. Teaches agents to re-read files before editing so your own changes aren't clobbered, keep diffs surgical, respect your `watch` loop, and tell you which PDF page to review.
-- **Zero build collisions (Watch PID guard)**: Keep `underleaf watch` running nonstop. If an agent invokes `build` or `clean` while `watch` is active, `underleaf` protects the live build from colliding or deleting `.aux` files mid-compile.
-- **Autonomous verification (`underleaf check` + `poppler-utils`)**: Read-only `underleaf check` reports watch status, undefined references/citations, and page counts while `watch` is running; bundled `pdfinfo`, `pdftotext`, and `pdftoppm` let agents inspect page limits, line breaks, and rendered page images before replying.
-
-### 🔄 Collaborate Seamlessly via GitHub & `underleaf pack`
-Keep working smoothly with co-authors and advisors — whether they live in GitHub or stay on Overleaf web, on **Paid or Free plans** *(see [Collaboration Guide](#syncing-back-to-overleaf--multi-author-collaboration))*:
-
-- **GitHub Collaboration (GitHub Sync or GitHub-first)**:
-  - **Paid / University Overleaf**: Connect Overleaf's **GitHub Sync** so local AI-assisted authors use `underleaf` + `git pull/push` & PRs while web-only co-authors or advisors stay in Overleaf and click **Push / Pull**.
-  - **Free Overleaf**: Use a **GitHub repo as the source of truth** (branches & PRs) with local `underleaf` — bypassing Overleaf's free-tier collaborator caps and compile timeouts.
-- **Clean Overleaf ZIP Export (`underleaf pack`)**:
-  - Run `underleaf pack` to list and zip **only changed source files** (or `--since <ref>` across commits), or `underleaf pack --full` for a clean full-project `.zip` ready for Overleaf **New Project → Upload Project**.
-  - Automatically excludes `.git/`, `build.sh`, `.underleaf.watch.pid`, compiled root PDFs (`main.pdf`), and build artifacts (`.aux`, `.log`, `.bbl`, etc.) while **preserving** vector figure PDFs (`figures/*.pdf`).
-
-### ⚡ Minimal & Cross-Platform
-- One-command setup for **Ubuntu / Debian** (lightweight TeX Live — no multi-GB full download needed) and **macOS** (`mactex-no-gui` + `poppler`), built to work cleanly both locally and over **VS Code Remote-SSH**.
-
-## Contents
-
-| Path | Description |
+| When you want to | `underleaf` gives you |
 |---|---|
-| `install.sh` | Installs TeX Live / MacTeX + `latexmk` + `poppler-utils`, links `underleaf` into `~/.local/bin`, and optionally installs the Agent Skill |
-| `build.sh` | Build (`build`), live auto-recompile (`watch`), clean (`clean` / `cleanall`), read-only check (`check`), Overleaf ZIP export (`pack`), and project `init` |
-| `skills/underleaf/SKILL.md` | Optional Agent Skill for human + AI LaTeX co-authoring (Claude Code, Codex, Antigravity) |
+| Edit alongside an AI agent | One shared local folder, live PDF reload, and a `SKILL.md` that tells the agent to re-read your latest edits and keep diffs surgical |
+| Keep the live preview stable | `build` and `clean` automatically stand down while `watch` is running, preventing colliding builds and wiped `.aux` files |
+| Trust "done" | Read-only `underleaf check` catches LaTeX errors, stale builds, undefined refs/citations, duplicate labels, and page count — plus `poppler-utils` for visual layout checks |
+| Collaborate with co-authors | GitHub branches/PRs (or Overleaf GitHub Sync), plus `underleaf pack` for teammates and advisors who stay on Overleaf web |
 
----
+## Installation
 
-## 1. Installation (Ubuntu / macOS)
+`underleaf` ships as a self-contained Agent Skill (`SKILL.md` + `build.sh` + `install.sh`) and native plugin for **Claude Code**, **Codex**, and **Antigravity**.
+
+### 1. Ask your agent to install
+
+Paste into **Claude Code**, **Codex**, **Antigravity**, or **Cursor**:
+
+```text
+Install the underleaf skill from https://github.com/shangfuu/underleaf and set up my local underleaf environment.
+```
+
+In **Codex**, you can also use `$skill-installer`:
+
+```text
+Use $skill-installer to install skills/underleaf from https://github.com/shangfuu/underleaf
+```
+
+### 2. Install via `npx skills` (works across all agents)
+
+```bash
+npx skills add https://github.com/shangfuu/underleaf --skill underleaf -g
+```
+
+### 3. Native plugin install (Claude Code / Codex / Antigravity)
+
+```bash
+# Claude Code
+/plugin marketplace add shangfuu/underleaf
+/plugin install underleaf@underleaf
+
+# Codex
+codex plugin marketplace add shangfuu/underleaf
+codex plugin add underleaf@underleaf
+
+# Antigravity
+agy plugin install https://github.com/shangfuu/underleaf
+```
+
+After installing via method 2 or 3, ask your agent to *"set up underleaf"* — it installs `~/.local/bin/underleaf` (no `sudo`) and checks TeX Live / `poppler-utils` with `underleaf doctor`.
+
+<details>
+<summary>Manual <code>git clone</code> install & installer details (Ubuntu / macOS)</summary>
 
 ```bash
 git clone https://github.com/shangfuu/underleaf.git
 cd underleaf
 chmod +x install.sh build.sh
 
-# Install LaTeX environment + global `underleaf` command
-./install.sh
-
-# Recommended: also install the Agent Skill (Claude Code / Codex / Antigravity)
-./install.sh --skill
+./install.sh          # Install LaTeX environment + global `underleaf` CLI
+./install.sh --skill  # Also link the Agent Skill for Claude Code / Codex / Antigravity
 ```
 
-> - Preview commands without installing anything: `./install.sh --dry-run`
-> - Already have TeX Live / MacTeX installed? Link only the CLI and Agent Skill: `./install.sh --skill-only`
-
-### What gets installed?
-
-- **Ubuntu / Debian** (lightweight TeX Live set via `apt`, sufficient for most CVPR / ICCV / NeurIPS / ICLR / IEEE papers without downloading multi-GB full TeX Live):
-  - `texlive-latex-extra`, `texlive-fonts-recommended`, `texlive-science`, `texlive-bibtex-extra`
-  - `latexmk` (handles multi-pass `pdflatex` + `bibtex` and continuous watch via `-pvc`)
-  - `poppler-utils` (`pdfinfo`, `pdftotext`, `pdftoppm`)
-- **macOS** (requires [Homebrew](https://brew.sh/)):
-  - `mactex-no-gui` (~4 GB; full TeX Live with `latexmk`, XeLaTeX, and CJK support, without GUI apps; pass `--full` for `mactex` with GUI)
-  - `poppler`
-  - After installation, open a new terminal or add `export PATH="/Library/TeX/texbin:$PATH"` to `~/.zshrc`.
-
-The installer also symlinks `build.sh` to `~/.local/bin/underleaf`. If `~/.local/bin` is not in your `PATH`, add this to `~/.bashrc` or `~/.zshrc`:
+- **Ubuntu / Debian**: installs lightweight TeX Live (`texlive-latex-extra`, `texlive-fonts-recommended`, `texlive-science`, `texlive-bibtex-extra`), `biber`, `latexmk`, and `poppler-utils`.
+- **macOS** ([Homebrew](https://brew.sh/)): installs `mactex-no-gui` (skipped automatically if `latexmk` + `pdflatex` already work unless `--full` is passed) and `poppler`. Add `export PATH="/Library/TeX/texbin:$PATH"` to `~/.zshrc` if needed.
+- Copies `build.sh` to `~/.local/share/underleaf/build.sh` and symlinks `~/.local/bin/underleaf` (add `export PATH="$HOME/.local/bin:$PATH"` if not on `PATH`).
 
 ```bash
-export PATH="$HOME/.local/bin:$PATH"
-```
-
-### Installer options
-
-```bash
-./install.sh --skill       # Also install Agent Skill to ~/.agents/skills (plus ~/.claude/skills & ~/.codex/skills if present)
-./install.sh --skill-only  # Skip system LaTeX packages; only link CLI and Agent Skill
-./install.sh --cjk         # (Ubuntu) Also install XeLaTeX & CJK fonts (texlive-xetex, texlive-lang-chinese, fonts-noto-cjk)
+./install.sh --skill       # Also link Agent Skill to ~/.agents/skills (plus ~/.claude & ~/.codex if present)
+./install.sh --skill-only  # Skip system LaTeX packages; only install CLI and Agent Skill
+./install.sh --cli-only    # Skip system LaTeX packages and skill links; only install ~/.local/bin/underleaf
+./install.sh --cjk         # (Ubuntu) Add XeLaTeX & CJK fonts (texlive-xetex, texlive-lang-chinese, fonts-noto-cjk)
 ./install.sh --full        # Full distribution (Ubuntu: texlive-full; macOS: mactex with GUI)
-./install.sh --no-link     # Skip creating ~/.local/bin/underleaf symlink
 ./install.sh --dry-run     # Print commands without executing them
 ```
 
----
+</details>
 
-## 2. Recommended Overleaf + Agent CLI Workflow
+## Write with your agent
 
-### Step 1: Pull your Overleaf project locally
+1. **Pull your Overleaf project locally**:
+   - **Paid / University Overleaf**: connect **Menu → GitHub** and `git clone` locally.
+   - **Free Overleaf**: click **Menu → Download → Source**, unzip, and initialize Git so `underleaf pack` can track changed files:
+     ```bash
+     unzip My_Paper.zip -d my_paper && cd my_paper
+     git init && git add -A && git commit -m "Initial import from Overleaf"
+     ```
+2. **Start `underleaf watch` beside your PDF viewer**: open `main.pdf` in VS Code ([LaTeX Workshop](https://marketplace.visualstudio.com/items?itemName=James-Yu.latex-workshop) or [vscode-pdf](https://marketplace.visualstudio.com/items?itemName=tomoki1207.pdf)), Skim, Evince, or Okular — it auto-reloads on every save.
+3. **Co-edit and verify**: edit `.tex` yourself or prompt your agent in a second terminal, then run `underleaf check --wait` to confirm 0 LaTeX errors, 0 undefined refs/citations, and the exact page count.
 
-- **Free tier (ZIP download)**: In Overleaf, click **Menu → Download → Source**, unzip locally, and initialize a local Git repo (great for `git diff`, easy rollback, and knowing exactly which files to upload back to Overleaf):
-  ```bash
-  unzip My_Paper.zip -d my_paper
-  cd my_paper
-  git init && git add -A && git commit -m "Initial import from Overleaf"
-  ```
-- **Paid tier (Git Integration)**: `git clone` your Overleaf project directly and `git push` when ready to sync back.
+<details>
+<summary>Tips to avoid unsaved editor overwrites while co-editing</summary>
 
-### Step 2: Keep `watch` and your PDF viewer open
+- Enable `Files: Auto Save` (`afterDelay` or `onFocusChange`) in VS Code so your edits flush to disk before you switch to the agent terminal.
+- If VS Code warns that disk contents are newer, click **Compare** instead of Overwrite. If you accidentally overwrite an agent edit, ask the agent in the same session to re-read the file and merge its changes back in (or use VS Code **Timeline / Local History**).
 
-A two-terminal + PDF split works best (especially in VS Code locally or over Remote-SSH):
+</details>
 
-```text
-┌─────────────────────────────┬─────────────────────────────┐
-│  Terminal 1 (persistent)    │  PDF Viewer                 │
-│  $ underleaf watch          │  Open main.pdf              │
-│  (recompiles on every save) │  (auto-reloads live)        │
-├─────────────────────────────┴─────────────────────────────┤
-│  Terminal 2 (Agent CLI)                                   │
-│  $ claude  /  codex  /  agy                               │
-│  "Tighten sec/1_intro.tex and fix the Fig. 2 reference"   │
-└───────────────────────────────────────────────────────────┘
-```
+## Work with co-authors
 
-- **PDF viewers with auto-reload**:
-  - **VS Code (local & Remote-SSH, recommended)**: Install [LaTeX Workshop](https://marketplace.visualstudio.com/items?itemName=James-Yu.latex-workshop) or [vscode-pdf](https://marketplace.visualstudio.com/items?itemName=tomoki1207.pdf) and open `main.pdf` in a split pane.
-  - **Linux desktop**: Evince, Okular, or Zathura.
-  - **macOS**: Skim (*Preferences → Sync → Check for file changes*) or Preview.
-
-### Step 3: Iterate with your agent and sync back to Overleaf
-
-1. Keep `underleaf watch` running in Terminal 1.
-2. Prompt your agent (or edit `.tex` directly yourself). Agent edits write straight to disk, triggering `underleaf watch` to update `main.pdf` within seconds.
-3. Run `underleaf check` (read-only and safe while `watch` is running) to verify 0 undefined references/citations and check page count.
-4. Sync back to Overleaf using either **GitHub Sync** (`git push`) or **`underleaf pack`** (see the collaboration guide below).
-
-### Syncing Back to Overleaf & Multi-Author Collaboration
-
-Choose the sync setup that fits your team and Overleaf plan:
-
-| Scenario | Recommended Workflow | How It Works |
-|---|---|---|
-| **Multi-author + University / Paid Overleaf** *(Best)* | **Overleaf GitHub Sync** | Link your Overleaf project to a GitHub repo (**Menu → GitHub**). Local users work with `underleaf` + Agent CLIs via `git pull/push` or PRs; web-only co-authors or advisors stay in Overleaf and click **Push / Pull**. *(Tip: many universities provide Overleaf Professional for free!)* |
-| **Multi-author + Free Overleaf** | **GitHub Repo as Source of Truth** | Collaborate on GitHub (branches/PRs) with local `underleaf` — avoiding Overleaf free-tier collaborator limits and compile timeouts. Export a clean snapshot with `underleaf pack --full` whenever you want an Overleaf copy for advisor review or archival. |
-| **Solo / Quick Free-Tier Round-Trip** | **`underleaf pack`** | Download Source ZIP → `git init && git commit -m "base"` → edit locally → run `underleaf pack` to list & zip only changed source files (or `--full` for a clean full-project archive). |
-
-> **Important Overleaf UI note**: Dragging a `.zip` into an **existing** Overleaf project does **not** auto-extract it — upload the changed files printed by `underleaf pack` into their matching folders instead. To upload a complete `.zip`, use **New Project → Upload Project** with `underleaf pack --full`.
->
-> `underleaf pack` automatically excludes `.git/`, `build.sh`, `.underleaf.watch.pid`, compiled root PDFs (`main.pdf` next to `main.tex`), and LaTeX intermediate files (`.aux`, `.log`, `.bbl`, etc.) — while **keeping** vector figure PDFs such as `figures/arch.pdf`.
-
-### Tips for smooth human + agent co-editing
-
-When both you and an agent edit the same `.tex` file, an unsaved editor buffer could accidentally overwrite an agent edit if saved later:
-
-1. **Enable Auto Save (recommended)**: Turn on `Files: Auto Save` (`afterDelay` or `onFocusChange`) in VS Code so your edits are saved to disk before you switch to the agent terminal.
-2. **Use local Git & recover easily if an overwrite happens**:
-   - If disk contents are newer, VS Code warns before saving — click **Compare** instead of Overwrite.
-   - If you do accidentally overwrite an agent's edit, simply tell the agent in the same session to re-read the file and re-apply its changes without losing yours (or restore from VS Code's **Timeline / Local History**).
-
----
-
-## 3. Commands & Options
-
-### Option A: Global `underleaf` CLI (recommended)
-
-```bash
-cd my_paper
-
-underleaf             # Compile main.tex once -> main.pdf
-underleaf watch       # Auto-recompile on every save (Ctrl+C to stop)
-underleaf check       # Read-only check: watch status, undefined refs/cites, page count
-underleaf pack        # List & zip changed source files for Overleaf (Git repos)
-underleaf pack --full # Zip full clean project for Overleaf New Project -> Upload Project
-underleaf clean       # Remove intermediate files, keep main.pdf (stop watch first)
-underleaf cleanall    # Remove intermediate files and main.pdf (stop watch first)
-```
-
-Or target a folder / `.tex` file from anywhere:
-
-```bash
-underleaf watch ./my_paper
-underleaf build ./my_paper/paper.tex
-```
-
-### Option B: Standalone `build.sh` inside a project folder
-
-```bash
-underleaf init ./my_paper
-cd ./my_paper
-
-./build.sh          # Compile once
-./build.sh watch    # Auto-recompile on save
-./build.sh check    # Check status, log, and page count
-./build.sh clean    # Clean intermediate files, keep main.pdf
-```
-
-### Reference
-
-```text
-underleaf [COMMAND] [TARGET] [OPTIONS]
-```
-
-| Command | Description |
+| Your team | Recommended workflow |
 |---|---|
-| `build` (default) | One-shot compile (`-halt-on-error`). Automatically skips if `watch` is running unless `--force` is passed. |
-| `watch` | Continuous file watcher (`latexmk -pvc`). Stays alive across syntax errors and recompiles as soon as you fix and save. |
-| `clean` | Remove intermediate files (`.aux`, `.log`, `.fdb_latexmk`, `.fls`, `.bbl`, `.brf`, `.synctex.gz`), keeping `.pdf`. |
-| `cleanall` | Remove all build artifacts including `.pdf`. |
-| `check` | Read-only check for active `watch` PID, undefined references/citations, rerun warnings, and PDF page count. |
-| `pack` | Export clean source files to a `.zip` (changed files by default in Git repos; full clean project with `--full`). Automatically strips build artifacts & root compiled PDFs while preserving figure PDFs. |
-| `init DIR` | Copy standalone `build.sh` into project directory `DIR`. |
+| Has Overleaf GitHub Sync *(paid / university)* | Local authors collaborate via GitHub branches/PRs with `underleaf` + AI; web-only co-authors and advisors stay in Overleaf and click **Push / Pull** |
+| Free Overleaf, multiple authors | Use a GitHub repo as the source of truth (no collaborator caps or compile timeouts); run `underleaf pack --full` whenever someone needs an Overleaf copy |
+| Free Overleaf, solo | Run `underleaf pack` (or `underleaf pack --since <ref>`) to list & zip changed source files, then upload the listed files to Overleaf |
 
-| Option | Description |
-|---|---|
-| `-f, --file FILE` | Main `.tex` filename (default: `main.tex`). |
-| `-e, --engine ENGINE` | Compiler engine: `pdflatex` (default), `xelatex` (recommended for CJK), or `lualatex`. |
-| `--view` | Open default PDF viewer in `watch` mode (default: `-view=none` for SSH/VS Code friendliness). |
-| `--force` | Force `build` even when `watch` is running. |
-| `--full` | *(pack)* Export the entire clean project instead of only changed files. |
-| `--since REF` | *(pack)* Export source files changed since Git `REF` (e.g., `HEAD~2`, `origin/main`). |
-| `-o, --output FILE` | *(pack)* Custom output `.zip` path. |
-| `-h, --help` | Show help message. |
+> [!NOTE]
+> Overleaf does **not** auto-extract a `.zip` dragged into an existing project — upload the changed files printed by `underleaf pack` into their matching folders (and remove any deleted files it lists). For a full `.zip`, use **New Project → Upload Project** with `underleaf pack --full`.
+> `underleaf pack` excludes `.git/`, `.env*`, gitignored files, `build.sh`, `.underleaf.watch.pid`, the compiled root PDF (`main.pdf`), and build temp files while preserving all figure PDFs (including standalone TikZ figures).
 
-### Examples
+## Commands
 
 ```bash
-# Custom main file
-underleaf watch -f paper.tex
-
-# Compile with XeLaTeX (e.g. CJK / custom fonts)
-underleaf watch -e xelatex -f thesis.tex
-
-# Open system PDF viewer automatically on desktop
-underleaf watch --view
+underleaf                     # Compile main.tex once -> main.pdf
+underleaf watch               # Auto-recompile on every save (Ctrl+C to stop)
+underleaf check --wait        # Wait for watch, check errors / refs / cites / page count
+underleaf pack                # List & zip changed source files (Git repos)
+underleaf pack --since HEAD~2 # Zip source files changed since a Git ref or tag
+underleaf pack --full         # Zip clean full project for Overleaf Upload Project
+underleaf doctor              # Check local LaTeX, poppler, and CLI environment
+underleaf clean               # Remove temp files, keep main.pdf (preserves hand-supplied .bbl)
+underleaf init ./my_paper     # Copy standalone build.sh into a project folder
 ```
 
----
+Run `underleaf --help` for all options (`-f/--file`, `-e/--engine xelatex|lualatex`, `--shell-escape`, `--view`, `--force`, `-o/--output`, `cleanall`, `-V/--version`).
 
-## 4. Troubleshooting & Useful PDF Checks
+## Troubleshooting
 
-- **Missing `.sty` file (`File 'xxx.sty' not found`)**:
-  - On Ubuntu / Debian, find the package or install full TeX Live:
-    ```bash
-    apt-cache search xxx.sty
-    # or install full TeX Live:
-    ./install.sh --full
-    ```
-- **Quick PDF inspection via `poppler-utils` (also used by agents)**:
+- **Missing `.sty` on Ubuntu / Debian**: install `apt-file` and run `apt-file search xxx.sty`, or install full TeX Live with `./install.sh --full`.
+- **Inspect PDF layout directly (also used by agents)**:
   ```bash
-  # Check page count and metadata
   pdfinfo main.pdf
-
-  # Inspect text & line breaks on page 1
   pdftotext -f 1 -l 1 -layout main.pdf - | head -n 40
-
-  # Render page 1 to PNG for visual layout inspection
   pdftoppm -png -r 150 -f 1 -l 1 main.pdf /tmp/page_preview
   ```
 
----
-
-## Credits
-
-- Demo video music: Sascha Ende, [ende.app](https://ende.app/en) ([CC BY 4.0](https://ende.app/en/standard-license)).
-
 ## License
 
-[MIT](LICENSE)
+Copyright © 2026 [shangfuu](https://github.com/shangfuu). `underleaf` is available under the [MIT License](LICENSE).
+
+The MIT License covers the code, scripts, and documentation in this repository. Third-party media in the demo video retains its own licenses.
+
+## Demo credits
+
+- **Music.** *Happy Beats / Business Moves Vol. 12* by [Sascha Ende](https://ende.app) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). We trimmed the track, added fades, and mixed in interface and keyboard sounds.
+- **Sound effects.** [Interface Sounds](https://kenney.nl/assets/interface-sounds) and [Impact Sounds](https://kenney.nl/assets/impact-sounds) by Kenney ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)), and Keyboard Soundpack #1 by unicae_games ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)).
+- **Demo paper.** A fictional LaTeX sample created specifically for the demo and compiled locally with `underleaf`.

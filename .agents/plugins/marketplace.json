@@ -1,0 +1,20 @@
+{
+  "name": "underleaf",
+  "interface": {
+    "displayName": "underleaf"
+  },
+  "plugins": [
+    {
+      "name": "underleaf",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}
